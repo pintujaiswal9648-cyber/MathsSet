@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Decimal Converter</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:2rem;background:#f7f8fa}
+    .card{max-width:480px;margin:2rem auto;padding:1.5rem;border:1px solid #e2e6eb;border-radius:8px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.04)}
+    input,select,button{width:100%;padding:.6rem;margin-top:.5rem;border:1px solid #d0d6dd;border-radius:6px;font-size:1rem;box-sizing:border-box}
+    button{background:#0366d6;color:#fff;border:none;cursor:pointer}
+    button:hover{background:#0256b3}
+    .result{margin-top:1rem;font-weight:700;word-break:break-all}
+    .error{color:#c92a2a;margin-top:.75rem}
+    label{display:block;margin-top:.5rem;font-size:.95rem}
+    footer{max-width:480px;margin:1rem auto;color:#6b7280;font-size:.85rem;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h2>Decimal → Binary / Octal / Hex</h2>
+<label for="decimal">Enter decimal number</label>
+<input id="decimal" type="text" inputmode="numeric" pattern="-?\d*" placeholder="e.g. 42 or -15" aria-describedby="help">
+
+<label for="base">Convert to</label>
+<select id="base" aria-label="Select base">
+  <option value="2">Binary</option>
+  <option value="8">Octal</option>
+  <option value="16">Hexadecimal</option>
+</select>
+
+<button id="convert" type="button">Convert</button>
+
+<div class="result" id="result" aria-live="polite"></div>
+<div class="error" id="error" role="status"></div>
+<div id="help" style="margin-top:.5rem;color:#6b7280;font-size:.85rem">Only integer decimals supported. Prefixes shown: 0b (binary), 0o (octal), 0x (hex).</div>
+</div>
+ <footer>MathsSet — Simple converter</footer>
+<script>
+    function convertDecimal(input, base) {
+      const trimmed = String(input).trim();
+      if (trimmed === '') return { error: 'Please enter a number' };
+
+      // allow optional leading + or - and digits only
+      const match = trimmed.match(/^([+-]?)(\d+)$/);
+      if (!match) return { error: 'Invalid decimal number (only integers, no decimals)' };
+
+      const sign = match[1] === '-' ? -1 : 1;
+      // parse digits part as integer (use BigInt for very large integers)
+      const digits = match[2];
+
+      // Use BigInt for safety with large integers
+      try {
+        const n = BigInt(digits) * BigInt(sign);
+        if (base === 16) return { value: (n < 0n ? '-0x' : '0x') + (n < 0n ? (-n).toString(16).toUpperCase() : n.toString(16).toUpperCase()) };
+        if (base === 2)  return { value: (n < 0n ? '-0b' : '0b') + (n < 0n ? (-n).toString(2) : n.toString(2)) };
+        if (base === 8)  return { value: (n < 0n ? '-0o' : '0o') + (n < 0n ? (-n).toString(8) : n.toString(8)) };
+        return { value: n.toString() };
+      } catch (e) {
+        return { error: 'Number out of range' };
+      }
+    }
+
+    function showResult() {
+      const input = document.getElementById('decimal').value;
+      const base = Number(document.getElementById('base').value);
+      const res = convertDecimal(input, base);
+      const resultEl = document.getElementById('result');
+      const errorEl = document.getElementById('error');
+      if (res.error) {
+        resultEl.textContent = '';
+        errorEl.textContent = res.error;
+      } else {
+        errorEl.textContent = '';
+        resultEl.textContent = res.value;
+      }
+    }
+
+    document.getElementById('convert').addEventListener('click', showResult);
+    document.getElementById('decimal').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') showResult();
+    });
+  </script>
+</body>
+</html>
